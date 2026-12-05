@@ -25,6 +25,9 @@
 #define MyAppExeName "open-gitea.exe"
 
 [Setup]
+#ifdef IsArm64
+ArchitecturesAllowed=arm64
+#endif
 PrivilegesRequired=admin
 AppId={{C3D4E5F6-8888-4A5B-8C6D-2E7F9A0B1C2D}
 AppName={#MyAppName}
