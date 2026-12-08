@@ -3,11 +3,11 @@
 //! `open_gitea_email`)へ保存する。以後の認証付きリクエストは
 //! `Authorization: Bearer <token>`ヘッダを付与する(`authorized_fetch`)。
 //!
-//! JSONパースは`web/src/lib.rs`と同じ方針で`rust_json::parse_light`を使う。
+//! JSONパースは`web/src/lib.rs`と同じ方針で`rjson::parse_light`を使う。
 //! `RequestInit`+`Headers`で`POST`+`Content-Type: application/json`の
 //! リクエストを組み立てる。
 
-use rust_json::parse_light;
+use rjson::parse_light;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;

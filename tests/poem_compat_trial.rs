@@ -5,7 +5,7 @@
 //! (`main.rs`のみのバイナリクレート)、`src/issues.rs`等の既存モジュールは
 //! この`tests/`統合テストから直接importできない。そのため本テストは
 //! 「既存の本番ハンドラをそのまま移植した」ものではなく、RS-Gitが実際に
-//! 使っている依存(`open-runo-poem-compat`・`rust-json`のfullモジュール)
+//! 使っている依存(`open-runo-poem-compat`・`rjson`のfullモジュール)
 //! **だけ**を使い、Issue一覧・作成に相当する最小限のロジックを
 //! その場で組み立てて、実TCP経由で動くことを確認する試用
 //! (トライアル)である。本番`main.rs`のpoem実装をRPoemへ置き換える
@@ -36,7 +36,7 @@ async fn list_issues_trial(_req: Request, _params: Params) -> Response {
     hyper::Response::builder()
         .status(StatusCode::OK)
         .body(open_runo_poem_compat::fixed_body(bytes::Bytes::from(
-            rust_json::full::to_vec_strict(&issues).unwrap_or_default(),
+            rjson::full::to_vec_strict(&issues).unwrap_or_default(),
         )))
         .unwrap()
 }
@@ -52,7 +52,7 @@ async fn create_issue_trial(req: Request, _params: Params) -> Response {
             hyper::Response::builder()
                 .status(StatusCode::CREATED)
                 .body(open_runo_poem_compat::fixed_body(bytes::Bytes::from(
-                    rust_json::full::to_vec_strict(&issue).unwrap_or_default(),
+                    rjson::full::to_vec_strict(&issue).unwrap_or_default(),
                 )))
                 .unwrap()
         }
@@ -67,7 +67,7 @@ async fn spawn(app: Route) -> (SocketAddr, tokio::task::JoinHandle<()>) {
 #[tokio::test]
 async fn rs_json_and_poem_compat_serve_issue_crud_over_real_tcp() {
     // RS-Git本体のIssue機能と同じ2クレート(open-runo-poem-compat・
-    // rust-json)の組み合わせが、実際にビルド・実TCP経由で動作することを
+    // rjson)の組み合わせが、実際にビルド・実TCP経由で動作することを
     // 確認する(RS-Git本体のハンドラそのものではない、上記docコメント
     // 参照)。
     let app = Route::new()

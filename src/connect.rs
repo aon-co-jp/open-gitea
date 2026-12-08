@@ -1,7 +1,7 @@
 //! Connect の「単純呼び出し(unary)」で受ける API の入口(2026-11-07、REST 全廃方針に基づき新設)。
 //!
 //! 形式は `POST /open_gitea.Gitea/<Method>`、本文は JSON(`content-type: application/json`)。
-//! 読み込みは RS-JSON の `parse_secure`(サイズ・深さ・重複キーの上限つき)。
+//! 読み込みは RJSON の `parse_secure`(サイズ・深さ・重複キーの上限つき)。
 //! エラーは Connect の形式 `{"code": "...", "message": "..."}`。
 //!
 //! 旧 REST の経路(`/api/...`・`PUT /repos/:name`)は**公開ルーターから外し**、この入口が
@@ -125,7 +125,7 @@ pub fn endpoint(inner: impl Endpoint + 'static) -> impl Endpoint<Output = Respon
                     return fail(StatusCode::BAD_REQUEST, "body must be UTF-8");
                 };
                 // サイズ・深さ・重複キーの上限つきで検査してから読む。
-                if let Err(e) = rust_json::parse_secure(text, &rust_json::Limits::small()) {
+                if let Err(e) = rjson::parse_secure(text, &rjson::Limits::small()) {
                     return fail(StatusCode::BAD_REQUEST, &e.to_string());
                 }
                 match serde_json::from_str::<Value>(text) {

@@ -1,7 +1,7 @@
 //! Wiki表示UI(2026-07-22追加)。Connect の`ListWiki`(ページ名一覧)・
 //! `GetWikiPage`(1ページの内容)を呼び、README表示
 //! (`web/src/lib.rs`の`load_readme`)と同じ「Markdown→HTMLはブラウザ側で
-//! 変換」「JSONパースは`rust_json::parse_light`のみ」という方針をそのまま
+//! 変換」「JSONパースは`rjson::parse_light`のみ」という方針をそのまま
 //! 踏襲する。
 //!
 //! **正直な開示(v0.1.0)**: Web版のページ編集機能(GitHubのWiki編集画面
@@ -11,7 +11,7 @@
 //! このモジュールはあくまで**閲覧**専用。
 
 use crate::{fetch_text, markdown_to_html, parse_string_array};
-use rust_json::parse_light;
+use rjson::parse_light;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, Element};

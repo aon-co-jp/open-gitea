@@ -26,7 +26,7 @@ jobs:
       - name: Fetch sibling path dependencies (Cargo.toml uses ../<repo>)
         shell: bash
         run: |
-          for r in RS-JSON RPoem open-web-server RS-SmartTCP open-raid-z open-cpu; do
+          for r in RJSON RPoem open-web-server RS-SmartTCP open-raid-z open-cpu; do
             git clone --depth 1 https://github.com/aon-co-jp/$r.git ../$r
           done
       - name: Install musl target
@@ -55,7 +55,7 @@ jobs:
       - name: Fetch sibling path dependencies (Cargo.toml uses ../<repo>)
         shell: bash
         run: |
-          for r in RS-JSON RPoem open-web-server RS-SmartTCP open-raid-z open-cpu; do
+          for r in RJSON RPoem open-web-server RS-SmartTCP open-raid-z open-cpu; do
             git clone --depth 1 https://github.com/aon-co-jp/$r.git ../$r
           done
       - name: Build
@@ -100,7 +100,7 @@ jobs:
       - name: Fetch sibling path dependencies (Cargo.toml uses ../<repo>)
         shell: bash
         run: |
-          for r in RS-JSON RPoem open-web-server RS-SmartTCP open-raid-z open-cpu; do
+          for r in RJSON RPoem open-web-server RS-SmartTCP open-raid-z open-cpu; do
             git clone --depth 1 https://github.com/aon-co-jp/$r.git ../$r
           done
       - name: Build

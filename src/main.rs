@@ -625,7 +625,7 @@ async fn get_wiki_page(
 
 /// `GET /api/repos/:name/issues` — Issue一覧。Wikiと同じく、本体
 /// リポジトリの[`access::Need::View`]で権限判定する(Issue専用の権限
-/// 系統は持たない)。**シリアライズは[`rust_json::full`](RJSON/RS-JSON、
+/// 系統は持たない)。**シリアライズは[`rjson::full`](RJSON/RJSON、
 /// `serde_json::Value`のこのエコシステム版ラッパー)を使う**——ユーザー
 /// 指示により、このリポジトリのHTTP層で`poem::web::Json`(内部で
 /// serde_jsonへ直結)を使わず、自前のJSONクレートに揃える。
@@ -642,7 +642,7 @@ async fn list_issues(req: &Request, PathExtractor(name): PathExtractor<String>, 
     Ok(Response::builder()
         .status(poem::http::StatusCode::OK)
         .content_type("application/json")
-        .body(rust_json::full::to_vec_strict(&issues).unwrap_or_default()))
+        .body(rjson::full::to_vec_strict(&issues).unwrap_or_default()))
 }
 
 #[derive(serde::Deserialize)]
@@ -651,12 +651,12 @@ struct CreateIssueRequest {
     body: String,
 }
 
-/// リクエストボディの生バイト列を読み取り、[`rust_json::full`]
-/// (RJSON/RS-JSON)経由でパースする。`poem::web::Json`抽出子は使わない
+/// リクエストボディの生バイト列を読み取り、[`rjson::full`]
+/// (RJSON/RJSON)経由でパースする。`poem::web::Json`抽出子は使わない
 /// (ユーザー指示、このエコシステム自前のJSONクレートへ統一するため)。
 async fn read_json_body<T: serde::de::DeserializeOwned>(body: poem::Body) -> PoemResult<T> {
     let bytes = body.into_vec().await.map_err(|e| poem::Error::from_string(e.to_string(), poem::http::StatusCode::BAD_REQUEST))?;
-    rust_json::full::from_slice_strict(&bytes).map_err(|e| poem::Error::from_string(e.to_string(), poem::http::StatusCode::BAD_REQUEST))
+    rjson::full::from_slice_strict(&bytes).map_err(|e| poem::Error::from_string(e.to_string(), poem::http::StatusCode::BAD_REQUEST))
 }
 
 /// `POST /api/repos/:name/issues` — Issue新規作成。作成には
@@ -682,7 +682,7 @@ async fn create_issue(req: &Request, body: poem::Body, PathExtractor(name): Path
     Ok(Response::builder()
         .status(poem::http::StatusCode::CREATED)
         .content_type("application/json")
-        .body(rust_json::full::to_vec_strict(&issue).unwrap_or_default()))
+        .body(rjson::full::to_vec_strict(&issue).unwrap_or_default()))
 }
 
 #[handler]
@@ -698,7 +698,7 @@ async fn get_issue(req: &Request, PathExtractor((name, id)): PathExtractor<(Stri
         Some(issue) => Ok(Response::builder()
             .status(poem::http::StatusCode::OK)
             .content_type("application/json")
-            .body(rust_json::full::to_vec_strict(&issue).unwrap_or_default())),
+            .body(rjson::full::to_vec_strict(&issue).unwrap_or_default())),
         None => Ok(Response::builder().status(poem::http::StatusCode::NOT_FOUND).body("issue not found")),
     }
 }
@@ -768,7 +768,7 @@ async fn update_issue_metadata(
         Ok(issue) => Ok(Response::builder()
             .status(poem::http::StatusCode::OK)
             .content_type("application/json")
-            .body(rust_json::full::to_vec_strict(&issue).unwrap_or_default())),
+            .body(rjson::full::to_vec_strict(&issue).unwrap_or_default())),
         Err(issues::UpdateIssueError::NotFound) => Ok(Response::builder().status(poem::http::StatusCode::NOT_FOUND).body("issue not found")),
     }
 }
@@ -795,7 +795,7 @@ async fn create_issue_comment(req: &Request, body: poem::Body, PathExtractor((na
         Some(comment) => Ok(Response::builder()
             .status(poem::http::StatusCode::CREATED)
             .content_type("application/json")
-            .body(rust_json::full::to_vec_strict(&comment).unwrap_or_default())),
+            .body(rjson::full::to_vec_strict(&comment).unwrap_or_default())),
         None => Ok(Response::builder().status(poem::http::StatusCode::NOT_FOUND).body("issue not found")),
     }
 }

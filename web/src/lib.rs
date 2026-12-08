@@ -10,11 +10,11 @@
 //! ブラウザ組み込みの`JSON.parse`(`js_sys::JSON`)へ委譲する案だったが、
 //! それだと`Reflect::get`でフィールドを読むたびにWASM↔JS境界を1回ずつ
 //! 跨ぐ。以前はこのクレート内に自作の最小JSONパーサを持っていたが、
-//! [aon-co-jp/RJSON](https://github.com/aon-co-jp/RJSON)(`rust-json`
+//! [aon-co-jp/RJSON](https://github.com/aon-co-jp/RJSON)(`rjson`
 //! クレート)の`light`モジュールへ統合した(2026-07-21)——依存ゼロの
 //! ブラウザ`JSON.parse`相当を1回パースし、以降はネイティブRust値
 //! (`String`/`Vec`)として扱う——境界越えの呼び出し回数そのものを削減する。
-//! `rust-json`は`default-features = false`(`Cargo.toml`参照)で依存し、
+//! `rjson`は`default-features = false`(`Cargo.toml`参照)で依存し、
 //! `serde_json`を要求する`full` featureはビルド対象に含まれない。
 //! 加えて`opt-level="z"`+LTO+`panic=abort`+`strip=true`
 //! (`Cargo.toml`参照)でバイナリを極小化している。
@@ -26,7 +26,7 @@ mod admin;
 mod auth;
 mod wiki;
 
-use rust_json::{parse_light, LightValue};
+use rjson::{parse_light, LightValue};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
@@ -54,7 +54,7 @@ fn show_status(msg: &str) {
     }
 }
 
-/// `rust_json::parse_light`(RJSONの`light`モジュール)で文字列配列を
+/// `rjson::parse_light`(RJSONの`light`モジュール)で文字列配列を
 /// パースする。
 pub(crate) fn parse_string_array(text: &str) -> Vec<String> {
     let Ok(value) = parse_light(text) else { return Vec::new() };
@@ -63,7 +63,7 @@ pub(crate) fn parse_string_array(text: &str) -> Vec<String> {
 }
 
 /// `{"branch": "...", "content": "..."}`から2フィールドを
-/// `rust_json::parse_light`で直接読む(型を作らず、必要な2値だけを
+/// `rjson::parse_light`で直接読む(型を作らず、必要な2値だけを
 /// その場で取り出す)。
 fn parse_readme_fields(text: &str) -> Option<(String, String)> {
     let value = parse_light(text).ok()?;
@@ -151,7 +151,7 @@ async fn load_repo_list() {
 }
 
 /// `{"allowed": bool, "free_bytes": u64, "min_free_bytes": u64}`を
-/// `rust_json::parse_light`で直接読む。数値は`LightValue::as_f64`経由
+/// `rjson::parse_light`で直接読む。数値は`LightValue::as_f64`経由
 /// (JSONに浮動小数として保持される、`u64`最大値付近の誤差は表示用途では
 /// 許容)。
 async fn load_capacity() {

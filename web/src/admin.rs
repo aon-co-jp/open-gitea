@@ -3,7 +3,7 @@
 //!
 //! `web/src/auth.rs`と同じ方針を踏襲する: 認証付き通信は
 //! `auth::authorized_fetch`(`Authorization: Bearer <token>`付与)、JSON
-//! パースは`rust_json::parse_light`のみ使用(serde/serde_jsonは使わない)。
+//! パースは`rjson::parse_light`のみ使用(serde/serde_jsonは使わない)。
 //! `light`モジュールは**パース専用でシリアライズ機能を持たない**ため、
 //! サーバーへ送るJSON文字列は`auth::json_escape`を使って手組みする
 //! (`web/src/auth.rs`のOTPリクエスト構築と同じ手法)。
@@ -18,7 +18,7 @@
 
 use crate::parse_string_array;
 use crate::auth::{connect, json_escape};
-use rust_json::{parse_light, LightValue};
+use rjson::{parse_light, LightValue};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, Element, HtmlInputElement, HtmlSelectElement};

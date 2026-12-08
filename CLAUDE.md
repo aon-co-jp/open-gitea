@@ -120,7 +120,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
      (`../RPoem/crates/open-runo-poem-compat`、パス依存)・
      `open-runo-poem-compat-macro`を追加。
   2. `tests/poem_compat_trial.rs`新規: RS-Gitが実際に使っている
-     依存(`open-runo-poem-compat`・`rust-json`のfullモジュール)を
+     依存(`open-runo-poem-compat`・`rjson`のfullモジュール)を
      組み合わせ、Issue一覧・作成相当の最小ロジックをその場で構築し、
      実TCP経由(モック無し)で動作することを確認する統合テスト。
      **正直な開示**: RS-Gitに`[lib]`ターゲットが無く`src/issues.rs`等の
@@ -240,14 +240,14 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
      生成、`.wasm`は234KB。実際に`open-gitea`サーバーを起動しリポジトリを
      push、`/api/repos`・`/api/repos/:name/readme`のJSON応答を確認。
   2. **`web/src/rjson.rs`(独自最小JSONパーサ)を撤去し、
-     [aon-co-jp/RJSON](https://github.com/aon-co-jp/RJSON)(`rust-json`
+     [aon-co-jp/RJSON](https://github.com/aon-co-jp/RJSON)(`rjson`
      クレート)の`light`モジュールへ統合**(ユーザー指示「統廃合して
      融合して」)。RJSON側に`serde_json`依存ゼロの`light`モジュールを
      新設してもらい(`full` featureで既存のserde_json依存コードと分離、
      `default-features = false`で完全排除可能)、`web/Cargo.toml`で
-     `rust-json = { path = "../../RJSON", default-features = false }`
+     `rjson = { path = "../../RJSON", default-features = false }`
      として依存。旧`web/src/rjson.rs`は削除、`lib.rs`は
-     `rust_json::{parse_light, LightValue}`を使うよう書き換え。
+     `rjson::{parse_light, LightValue}`を使うよう書き換え。
      ビルド後の`.wasm`サイズは234KBのまま(serde_json非混入を確認済み)。
   3. **open-easy-webと同じOTP認証を追加**(ユーザー承認: フル実装、
      SMTP設定込み): `src/auth.rs`(open-easy-webの`server/src/auth.rs`
@@ -390,7 +390,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
      「OTP送信」ボタン→コード入力欄出現→「ログイン」ボタンで
      `verify-otp`→成功したら`localStorage`(キー`rgit_token`/
      `rgit_email`)へトークン保存。JSONパースは既存方針通り
-     `rust_json::parse_light`(RJSON)のみ、`serde`は使わず自前で
+     `rjson::parse_light`(RJSON)のみ、`serde`は使わず自前で
      JSONエスケープ関数を実装(メールアドレス等をリクエストボディへ
      埋め込む際の最小限のエスケープ)。認証付きリクエストは
      `authorized_fetch`(`RequestInit`+`Headers`で`Authorization:
@@ -426,7 +426,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 - **2026-07-21(続き) WASMフロントエンドにアクセス許可設定・申請一覧・
   アカウント管理・グループ管理UIを追加(上記(2)の着手分)**:
   1. **`web/src/admin.rs`新設**: `auth::authorized_fetch`+
-     `rust_json::parse_light`の既存方針を踏襲し、以下4セクションを実装。
+     `rjson::parse_light`の既存方針を踏襲し、以下4セクションを実装。
      - **アクセス申請一覧**(`GET /api/accounts/requests`):
        申請ごとに閲覧/DL/push を個別チェックボックスで選び、「承認」
        (`POST /api/accounts/requests/:id/decide`)/「却下」ボタンを
@@ -448,7 +448,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
        allow_view/download/push・`accounts`マップ)を読み込んでフォームへ
        反映、編集後`PUT /api/repos/:name/access`で保存。`accounts`マップの
        各エントリ(閲覧/DL/push個別許可)も行として表示・削除・追加編集
-       可能。**`rust_json`の`light`モジュールはパース専用でシリアライズ
+       可能。**`rjson`の`light`モジュールはパース専用でシリアライズ
        APIを持たない**ため、送信JSONは`auth::json_escape`
        (今回`pub(crate)`化)を使った手組み文字列で構築(既存の
        OTPリクエスト構築と同じ手法をアクセス設定という複雑なネスト
@@ -626,7 +626,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
      `demo.wiki.git`が別リポジトリのように一覧に出てしまうのを発見して
      追加した修正)。
   5. **`web/src/wiki.rs`新設**(`web/src/lib.rs`に`mod wiki;`追加):
-     既存の`auth.rs`/`admin.rs`と同じ方針(`rust_json::parse_light`の
+     既存の`auth.rs`/`admin.rs`と同じ方針(`rjson::parse_light`の
      みでJSONパース、`serde`不使用)。リポジトリを選ぶと
      `load_readme`と同時に`wiki::load_wiki_list`も走り、Wikiページ名の
      一覧(`#wiki-list`)とページクリックでの内容表示
@@ -818,7 +818,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 ### 日本語
 - **REST は全廃する。新しい API は REST で作らない。** ブラウザや `curl` から呼ぶ API は **Connect の単純呼び出し**(`POST /<パッケージ>.<Service>/<Method>`、`content-type: application/json`、本文は JSON)、サービス間は **gRPC / gRPC-web**(RPoem の管理API `open_runo.admin.v1.Admin` と同じ流儀)。ストリーミングは、必要になってから。
 - **既存の REST は、触るときに順に移す。** 移したら旧 REST の経路は消す。移行が終わるまで残るが、**新規には追加しない**。
-- **JSON は RS-JSON に統一**する(読み込みは `from_str_secure` / `parse_secure` でサイズ・深さ・重複キーの上限つき、書き出しは `rust_json::fast`)。ブラウザの WASM に `prost` は入れない(サイズが増えるため)。
+- **JSON は RJSON に統一**する(読み込みは `from_str_secure` / `parse_secure` でサイズ・深さ・重複キーの上限つき、書き出しは `rjson::fast`)。ブラウザの WASM に `prost` は入れない(サイズが増えるため)。
 - **例外(自分たちの API ではなく、相手の規格が決めているもの)**: ACME、OAuth/OIDC のコールバック、第三者(GitHub など)からの Webhook、ヘルスチェック、静的ファイル配信、OTLP など。これらは規格どおりの HTTP を受ける。
 - 参考実装: `RPoem`(`open_runo.admin.v1.Admin`)、`open-easy-web`(`server/src/connect.rs`、`proto/open_easy_web/admin/v1/admin.proto`)。
 - ※ このリポジトリのコードが既に方針どおりかどうかは、各リポジトリの現状による。この節は方針の記録であり、コードの変更を意味しない。
@@ -826,7 +826,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 ### English
 - **REST is being abolished. New APIs are not built as REST.** APIs called from browsers or `curl` use **Connect unary calls** (`POST /<package>.<Service>/<Method>`, `content-type: application/json`, JSON body); service-to-service calls use **gRPC / gRPC-web** (the same style as RPoem's admin API `open_runo.admin.v1.Admin`). Streaming only when it is actually needed.
 - **Existing REST endpoints are migrated one by one, when they are touched.** The old REST route is removed once migrated. Until migration is finished they remain, but **no new ones are added**.
-- **JSON is unified on RS-JSON**: reading with `from_str_secure` / `parse_secure` (size, depth and duplicate-key limits), writing with `rust_json::fast`. `prost` is not put into browser WASM (it would grow the binary).
+- **JSON is unified on RJSON**: reading with `from_str_secure` / `parse_secure` (size, depth and duplicate-key limits), writing with `rjson::fast`. `prost` is not put into browser WASM (it would grow the binary).
 - **Exceptions (shapes dictated by someone else's standard, not our own API)**: ACME, OAuth/OIDC callbacks, webhooks from third parties (e.g. GitHub), health checks, static file serving, OTLP, and so on. These accept plain HTTP as the standard requires.
 - Reference implementations: `RPoem` (`open_runo.admin.v1.Admin`) and `open-easy-web` (`server/src/connect.rs`, `proto/open_easy_web/admin/v1/admin.proto`).
 - Note: whether the code in a given repository already follows this policy depends on that repository. This section records the policy; it does not mean the code has been changed.
@@ -834,7 +834,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 ### Deutsch (KI-Übersetzung, redaktionell überarbeitet; noch nicht von Muttersprachlern geprüft)
 - **REST wird vollständig abgeschafft; neue APIs entstehen nicht mehr als REST.** APIs, die aus dem Browser oder per `curl` aufgerufen werden, verwenden **unäre Connect-Aufrufe** (`POST /<Paket>.<Service>/<Methode>`, `content-type: application/json`, JSON-Body). Zwischen Diensten kommen **gRPC bzw. gRPC-web** zum Einsatz, im selben Stil wie die Admin-API von RPoem (`open_runo.admin.v1.Admin`). Streaming wird erst ergänzt, wenn es tatsächlich gebraucht wird.
 - **Bestehende REST-Endpunkte werden schrittweise umgestellt, und zwar immer dann, wenn man ohnehin an ihnen arbeitet.** Sobald ein Endpunkt umgestellt ist, wird die alte REST-Route entfernt. Bis zum Abschluss der Migration bleiben die übrigen bestehen, es werden aber **keine neuen mehr hinzugefügt**.
-- **JSON wird einheitlich über RS-JSON verarbeitet**: Gelesen wird mit `from_str_secure` bzw. `parse_secure` (mit Obergrenzen für Größe, Verschachtelungstiefe und doppelte Schlüssel), geschrieben mit `rust_json::fast`. `prost` wird nicht in das Browser-WASM aufgenommen, da es die Datei vergrößern würde.
+- **JSON wird einheitlich über RJSON verarbeitet**: Gelesen wird mit `from_str_secure` bzw. `parse_secure` (mit Obergrenzen für Größe, Verschachtelungstiefe und doppelte Schlüssel), geschrieben mit `rjson::fast`. `prost` wird nicht in das Browser-WASM aufgenommen, da es die Datei vergrößern würde.
 - **Ausnahmen (Schnittstellen, deren Form ein fremder Standard vorgibt und die nicht zu unserer eigenen API gehören)**: ACME, OAuth/OIDC-Callbacks, Webhooks von Drittanbietern (z. B. GitHub), Health-Checks, die Auslieferung statischer Dateien, OTLP und Ähnliches. Diese nehmen, wie vom jeweiligen Standard verlangt, gewöhnliches HTTP entgegen.
 - Referenzimplementierungen: `RPoem` (`open_runo.admin.v1.Admin`) und `open-easy-web` (`server/src/connect.rs`, `proto/open_easy_web/admin/v1/admin.proto`).
 - Hinweis: Ob der Code eines einzelnen Repositorys diese Richtlinie bereits erfüllt, hängt vom jeweiligen Repository ab. Dieser Abschnitt dokumentiert lediglich die Richtlinie; er besagt nicht, dass der Code schon angepasst wurde.
@@ -842,7 +842,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 ### Русский (перевод выполнен с помощью ИИ и отредактирован; носителями языка пока не проверен)
 - **От REST мы полностью отказываемся; новые API больше не создаются в стиле REST.** API, к которым обращаются из браузера или через `curl`, используют **унарные вызовы Connect** (`POST /<пакет>.<Service>/<Method>`, `content-type: application/json`, тело запроса — JSON). Для взаимодействия между сервисами применяются **gRPC и gRPC-web** — в том же стиле, что и административный API RPoem (`open_runo.admin.v1.Admin`). Потоковая передача данных добавляется лишь тогда, когда в ней действительно возникает необходимость.
 - **Существующие REST-эндпоинты переводятся поэтапно — по мере того, как с ними приходится работать.** После перевода старый REST-маршрут удаляется. Пока миграция не завершена, оставшиеся эндпоинты сохраняются, но **новые не добавляются**.
-- **Работа с JSON унифицирована на основе RS-JSON**: чтение — через `from_str_secure` или `parse_secure` (с ограничениями на размер, глубину вложенности и повторяющиеся ключи), запись — через `rust_json::fast`. `prost` в браузерный WASM не включается, поскольку это увеличило бы размер файла.
+- **Работа с JSON унифицирована на основе RJSON**: чтение — через `from_str_secure` или `parse_secure` (с ограничениями на размер, глубину вложенности и повторяющиеся ключи), запись — через `rjson::fast`. `prost` в браузерный WASM не включается, поскольку это увеличило бы размер файла.
 - **Исключения (интерфейсы, форму которых определяет чужой стандарт, а не наш собственный API)**: ACME, обратные вызовы OAuth/OIDC, вебхуки сторонних сервисов (например, GitHub), проверки работоспособности, раздача статических файлов, OTLP и тому подобное. Такие интерфейсы принимают обычный HTTP, как того требует соответствующий стандарт.
 - Эталонные реализации: `RPoem` (`open_runo.admin.v1.Admin`) и `open-easy-web` (`server/src/connect.rs`, `proto/open_easy_web/admin/v1/admin.proto`).
 - Примечание: соответствует ли код конкретного репозитория этой политике, зависит от самого репозитория. Данный раздел лишь фиксирует политику и не означает, что код уже изменён.
@@ -861,7 +861,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 | GraphQL | 欲しい項目を問い合わせる形式 | 一部だけ(**問い合わせ(読み取り)専用**) |
 | WASM | Rust をブラウザの中で動かす仕組み | いいえ(画面を作る技術) |
 
-- **ブラウザの画面や `curl` から呼ぶ API は Connect**(POST、JSON を RS-JSON で読み書き)。ブラウザの WASM は素の gRPC を話せず、Connect なら `fetch` のままで、`prost` を足さずに済む(画面のサイズも増えない)。
+- **ブラウザの画面や `curl` から呼ぶ API は Connect**(POST、JSON を RJSON で読み書き)。ブラウザの WASM は素の gRPC を話せず、Connect なら `fetch` のままで、`prost` を足さずに済む(画面のサイズも増えない)。
 - **サービス同士の通信(サーバー間、重い処理、ストリーミング)は gRPC。** 多くは Connect で足りるので、ストリーミングが必要になった所だけ gRPC に上げる。
 - **GraphQL は、まとめて問い合わせたいときの読み取り専用。** 書き込み(操作)には使わない。
 - **WASM は画面を作る技術として、そのまま使う。** 画面から呼ぶ API が Connect になっただけ。
@@ -880,7 +880,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 | GraphQL | A query language: ask for exactly the fields you want | Partly (**read-only queries**) |
 | WASM | Runs Rust inside the browser | No (a UI technology) |
 
-- **APIs called from browser screens or `curl` use Connect** (POST, JSON read and written with RS-JSON). Browser WASM cannot speak plain gRPC; with Connect it stays a `fetch`, and `prost` is not needed (the binary does not grow).
+- **APIs called from browser screens or `curl` use Connect** (POST, JSON read and written with RJSON). Browser WASM cannot speak plain gRPC; with Connect it stays a `fetch`, and `prost` is not needed (the binary does not grow).
 - **Service-to-service calls (server to server, heavy work, streaming) use gRPC.** Connect is enough in most places; move a call to gRPC only where streaming is actually needed.
 - **GraphQL is read-only**, for queries that gather several pieces of data. It is not used for writes (operations).
 - **WASM stays as the way to build the UI.** The API it calls simply became Connect.
@@ -899,7 +899,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 | GraphQL | Abfragesprache, mit der man genau die benötigten Felder anfordert | teilweise (**nur für lesende Abfragen**) |
 | WASM | Führt Rust-Code direkt im Browser aus | nein (Technik für die Oberfläche) |
 
-- **APIs, die von Browseroberflächen oder per `curl` aufgerufen werden, verwenden Connect** (POST; JSON wird mit RS-JSON gelesen und geschrieben). WASM im Browser kann kein reines gRPC sprechen. Mit Connect bleibt es bei einem gewöhnlichen `fetch`, und `prost` ist nicht nötig – die WASM-Datei wird dadurch nicht größer.
+- **APIs, die von Browseroberflächen oder per `curl` aufgerufen werden, verwenden Connect** (POST; JSON wird mit RJSON gelesen und geschrieben). WASM im Browser kann kein reines gRPC sprechen. Mit Connect bleibt es bei einem gewöhnlichen `fetch`, und `prost` ist nicht nötig – die WASM-Datei wird dadurch nicht größer.
 - **Für die Kommunikation zwischen Diensten (Server zu Server, rechenintensive Aufgaben, Streaming) wird gRPC eingesetzt.** In den meisten Fällen reicht Connect aus; auf gRPC wird nur dort umgestellt, wo Streaming tatsächlich gebraucht wird.
 - **GraphQL dient ausschließlich lesenden Abfragen**, wenn mehrere Informationen gebündelt abgefragt werden sollen. Für Schreibzugriffe (Operationen) wird es nicht verwendet.
 - **WASM bleibt die Technik für die Oberfläche.** Geändert hat sich lediglich, dass die aufgerufene API nun auf Connect beruht.
@@ -918,7 +918,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 | GraphQL | Язык запросов: клиент запрашивает ровно те поля, которые ему нужны | частично (**только запросы на чтение**) |
 | WASM | Позволяет выполнять код на Rust прямо в браузере | нет (технология для интерфейса) |
 
-- **API, которые вызываются из браузерных интерфейсов или через `curl`, строятся на Connect** (POST; JSON читается и записывается через RS-JSON). Браузерный WASM не умеет работать с «чистым» gRPC. С Connect достаточно обычного `fetch`, а `prost` не требуется — размер WASM-файла не увеличивается.
+- **API, которые вызываются из браузерных интерфейсов или через `curl`, строятся на Connect** (POST; JSON читается и записывается через RJSON). Браузерный WASM не умеет работать с «чистым» gRPC. С Connect достаточно обычного `fetch`, а `prost` не требуется — размер WASM-файла не увеличивается.
 - **Для обмена между сервисами (сервер — сервер, ресурсоёмкие задачи, потоковая передача) применяется gRPC.** В большинстве случаев достаточно Connect; на gRPC переходят только там, где потоковая передача действительно необходима.
 - **GraphQL используется только для чтения**, когда нужно получить сразу несколько связанных данных. Для записи (операций) он не применяется.
 - **WASM по-прежнему остаётся технологией для интерфейса.** Изменилось лишь то, что вызываемый им API теперь построен на Connect.
@@ -941,7 +941,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 
 方針の正本は `aon-co-jp/runo` の `API-POLICY.md`。このリポジトリの要約は [`API-POLICY.md`](API-POLICY.md)。
 
-- **移した(31本)**: 画面・外部クライアントが使う独自 API はすべて `POST /open_gitea.v1.Gitea/<Method>`(JSON、RS-JSON `parse_secure` でサイズ・深さ・重複キーを制限、エラーは `{"code","message"}`)へ。
+- **移した(31本)**: 画面・外部クライアントが使う独自 API はすべて `POST /open_gitea.v1.Gitea/<Method>`(JSON、RJSON `parse_secure` でサイズ・深さ・重複キーを制限、エラーは `{"code","message"}`)へ。
   Repos(ListRepos/CreateRepo/GetReadme/GetReleases/ListWiki/GetWikiPage/GetTree/GetAccess/SetAccess)、Issues(ListIssues/CreateIssue/GetIssue/SetIssueStatus/UpdateIssueMetadata/CreateIssueComment)、
   Auth(RequestOtp/VerifyOtp/DemoLogin/Logout)、Groups(ListGroups/CreateGroup/DeleteGroup)、Accounts(ListAccounts/AddAccount/GetAccount/RemoveAccount/SetCreatePermission/RequestAccess/ListAccessRequests/DecideAccessRequest)、System(GetCapacity/GetPowerProfile)。
   旧 REST の経路(`/api/...`、`PUT /repos/:name`、`GET /repos`)は公開ルーターから削除済み。業務ロジック(認証・権限)は従来のハンドラを内部で共有する(`src/connect.rs` が橋渡し、対応表は `TABLE`)。
@@ -966,7 +966,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 4. **VPS の git clone** `/root/open-gitea` は未コミット変更(`Cargo.lock`)があり `git pull` していない。バイナリと `static/` だけ置換済み。必要なら整理を判断する。
 5. 紹介ページ `webpage/index.html` は追加済み(`d71328e`)だが、`easy-web.tokyo/open-gitea` が稼働中のアプリのため VPS へは未配置(置き場所の判断待ち)。
 
-**落とし穴**: ビルドは `F:\` 直下に `RS-JSON`・`RPoem`・`open-web-server`・`RS-SmartTCP`・`open-raid-z`・`open-cpu` が必要(パス依存)。WSL ビルドは `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -- bash <script>`、VPS の glibc は 2.39。`cargo fmt --all` 禁止。VPS では**ビルドしない**。秘密(SMTP 等)は画面に出さない(`systemctl cat` は伏せて見る)。入れ替えのバックアップは VPS の `/root/open-gitea-bin.bak.*`・`/root/open-gitea-static.bak.*`・`/root/rs-sync-bin.bak.*`。
+**落とし穴**: ビルドは `F:\` 直下に `RJSON`・`RPoem`・`open-web-server`・`RS-SmartTCP`・`open-raid-z`・`open-cpu` が必要(パス依存)。WSL ビルドは `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -- bash <script>`、VPS の glibc は 2.39。`cargo fmt --all` 禁止。VPS では**ビルドしない**。秘密(SMTP 等)は画面に出さない(`systemctl cat` は伏せて見る)。入れ替えのバックアップは VPS の `/root/open-gitea-bin.bak.*`・`/root/open-gitea-static.bak.*`・`/root/rs-sync-bin.bak.*`。
 
 **そのまま貼り付ける再開用メッセージ**
 > open-gitea の REST 全廃(Connect 化)は完了・本番反映済みです。`F:\open-gitea-rest`(open-gitea の clone)の `README.md` / `CLAUDE.md` / `PORTING.md` 末尾の「再開用メッセージ」を読み、未了(管理者ログイン後の通し操作、`/` が404の扱い、RS-Sync の open-gitea への実同期確認、VPS の clone の整理)から再開してください。`F:\runo` と `F:\open-gitea`(未コミット変更あり)は触らないこと。チャットは日本語のみ。
@@ -983,7 +983,7 @@ CGIプログラム)をサブプロセスとして起動し、HTTPリクエスト
 4. **VPS git clone** `/root/open-gitea` has an uncommitted change (`Cargo.lock`), so `git pull` was not run; only the binary and `static/` were replaced. Decide whether to tidy it.
 5. The intro page `webpage/index.html` exists (`d71328e`) but is not deployed to the VPS because `easy-web.tokyo/open-gitea` is the running app (needs a placement decision).
 
-**Pitfalls**: the build needs `RS-JSON`, `RPoem`, `open-web-server`, `RS-SmartTCP`, `open-raid-z` and `open-cpu` next to the repo under `F:\` (path dependencies). WSL builds: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -- bash <script>`; the VPS glibc is 2.39. No `cargo fmt --all`. Never build on the VPS. Never print secrets (SMTP etc.; view `systemctl cat` with secrets hidden). Rollback backups on the VPS: `/root/open-gitea-bin.bak.*`, `/root/open-gitea-static.bak.*`, `/root/rs-sync-bin.bak.*`.
+**Pitfalls**: the build needs `RJSON`, `RPoem`, `open-web-server`, `RS-SmartTCP`, `open-raid-z` and `open-cpu` next to the repo under `F:\` (path dependencies). WSL builds: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -- bash <script>`; the VPS glibc is 2.39. No `cargo fmt --all`. Never build on the VPS. Never print secrets (SMTP etc.; view `systemctl cat` with secrets hidden). Rollback backups on the VPS: `/root/open-gitea-bin.bak.*`, `/root/open-gitea-static.bak.*`, `/root/rs-sync-bin.bak.*`.
 
 **Paste-ready resume message**
 > Abolishing REST in open-gitea (move to Connect) is finished and deployed. Read the "再開用メッセージ / Resume message" section at the end of `README.md` / `CLAUDE.md` / `PORTING.md` in `F:\open-gitea-rest` (the open-gitea clone) and resume from the open items: the authenticated end-to-end flow, the `/` 404 handling, verifying a real RS-Sync → open-gitea sync, and tidying the VPS clone. Do not touch `F:\runo` or `F:\open-gitea` (uncommitted changes). Chat in Japanese only.
