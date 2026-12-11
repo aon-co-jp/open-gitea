@@ -72,7 +72,7 @@ name = "open-gitea-web"
 version = "0.1.0"
 dependencies = [
  "pulldown-cmark",
- "rust-json",
+ "rjson",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -121,7 +121,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rust-json"
+name = "rjson"
 version = "0.1.0"
 
 [[package]]
